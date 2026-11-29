@@ -1,5 +1,5 @@
 ---
-title: Testing Copilot Fusion for Code Reviews
+title: Comparison Testing of Current Models for Code Review in GitHub Copilot
 tags:
 - programming
 - technology
@@ -8,18 +8,18 @@ tags:
 
 ## Question
 
-Original question: How does the effectiveness of the new Copilot Fusion compare to direct selection of a model when performing
-code reviews in GitHub Copilot?
+Original question: How does the effectiveness of the new Copilot Fusion compare to direct selection of a model
+when performing code reviews in GitHub Copilot?
 
 Revised to: How do the Claude and GPT models stack up for code review in GitHub Copilot?
 
 :::tip
 
 TL;DR spoiler: Fusion selected GPT-6 models over Claude, and Sol and Astra did a shockingly poor job of
-reviewing the code, so much so that I will not use Fusion again for code review. Further testing revealed this
-to be a GPT-6 problem, not a Copilot Fusion problem, so I will not be using GPT-6 in GitHub Copilotagain for
-code reviews. My built-for-Claude prompt was expensive and ineffective, but others' prompts were also
-ineffective.
+reviewing the code. Further testing revealed this to be a GPT-6 problem, not a Copilot Fusion problem &mdash;
+so much so that I will not use GPT-6 models again for code review. My built-for-Claude prompt was expensive
+and ineffective with OpenAI's offerings, and the same was true with a colleague's standard review prompt and a
+simpler "review this PR" prompt.
 
 :::
 
@@ -33,18 +33,20 @@ to run. Model routing reduces token cost by optimizing LLM selection for the tas
 models in the same long running solution. While [conceptually mature](https://arxiv.org/abs/2502.08773)
 (2025), the technique is now gaining in popularity as AI usage costs have increased (anecdotal observation).
 
-My primary coding agent is Claude Code. Frequently, I use GitHub Copilot for code reviews so that I have a
-broad range of models to choose from, and to balance my token usage across entry-level subscriptions in both.
-For all but the smallest tasks, I run a suite of five reviewers ([`team-pr-review`
+My primary coding agent is Claude Code. Frequently, I switch to GitHub Copilot for code reviews so that I have
+a broad range of models to choose from, and to balance my token usage across entry-level subscriptions in
+both. For all but the smallest tasks, I run a suite of five specialist reviews ([`team-pr-review`
 skill](https://github.com/Ed-Fi-Alliance-OSS/AI-Tools-for-Ed-Fi-SDLC/blob/main/skills/team-pr-review/SKILL.md)).
 Each is assigned to a subagent, and the main thread orchestrates, confirms, and reports the findings back to
 me. Typically I am choose a higher-end model, e.g. Claude Opus 5.5 or GPT 5.6 Sol. Sometimes I set the
-subagents to a lower model, and if I am not the only reviewer, I might choose a middle tier model (Sonnet 5.5
-or GPT-5.6 Terra). Until the experiment reported below, I had not yet tried the GPT-6 class of models.
+subagents to a lower model, particularly when I am not the only reviewer. Previously, I have had reasonable
+outcomes when using GPT-5 models. Until the experiment reported below, I had not yet tried the GPT-6 class
+of models.
 
 To date, all of my model routing has been manual, e.g. I select a model for orchestration then tell it which
 model to use (if different) for subagents. Given that GitHub Copilot charges for consumption, unlike Claude
-Code (with these models), Fusion has the potential for reducing the cost of my code reviews.
+Code (with these models), Fusion has the potential for reducing the AI credit cost of my code reviews. But
+will it be effective?
 
 :::warning
 
@@ -68,14 +70,26 @@ In the initial runs, all models were left with the default "medium" effort. Mode
 - Claude Opus 5.5
 - Copilot Fusion high
 - Copilot Fusion max
-- GPT 6 Luna
+- GPT-6 Luna
 - GPT-6 Sol
 - GPT-6 Astra
 
-As previously alluded, Copilot Fusion high executed GPT-6 Sol and Copilot Fusion max executed GPT-6 Astra, and
-these did not return any results - literally zero results. I continued testing with these models through
-manual selection, and gave up on using Copilot Fusion. Furthermore, the original Fusion runs were not anchored
-to the specific commit, giving another reason to throw them out.
+Copilot Fusion high executed GPT-6 Sol and Copilot Fusion max executed GPT-6 Astra, and these did not return
+any findings. Copilot Fusion selected GPT-6 on multiple turns. I continued testing with these models through
+manual selection, and gave up on using Copilot Fusion as a distraction from the emergent question of GPT-6's
+fitness for code review.
+
+Initially, all tests were run from GitHub Copilot CLI v1.0.107 running inside a Docker Sandbox. The following
+additional runs were performed with variations:
+
+- GPT-6 Astra (medium effort) replacing my skill invocation with "code review this PR...".
+- GPT-6 Astra (medium effort) with a colleague's review prompt.
+- GPT-6 Astra (high effort) with the colleague's prompt.
+- GPT-6 Astra (high effort) with the original `/team-pr-review` skill and prompt (accidentally ran _original_
+  prompt leading to wrong commit).
+- GPT-6 Astra (medium effort) run was performed in GitHub Copilot running directly on my computer, without a
+  sandbox.
+- Claude Code with Opus 5.5 and the same original prompt.
 
 :::tip
 
@@ -86,10 +100,10 @@ one variable constant" means one should pin to a specific commit, not to the PR 
 
 ## Analysis
 
-I combined and deduplicated the findings from six fresh runs, excluding Copilot Fusion. The combined findings
-were assigned the highest severity reported by any of the models. There were 47 unique findings: High 2,
-Medium 10, Low 29, Nit 6. I asked Claude Opus 5.5 to review all 47 deduplicated findings and provide its
-own assessment of the severity. Then, Opus scored the results
+I combined and deduplicated the findings from all runs _after_ pinning to a specific commit and excluding
+Fusion. The combined findings were assigned the highest severity reported by any of the models. There were 57
+unique findings: High 2, Medium 20, Low 28, Nit 7. I asked Claude Opus 5.5 to review all 57 deduplicated
+findings and provide its own assessment of the severity. Then, Opus scored the results for me:
 
 - Baseline scale: No-action/Invalid = 0, Nit = 1, Nit-Low = 1.5, Low = 2, Low-Medium = 2.5, Medium = 3. Source
   ratings: Nit = 1, Low = 2, Medium = 3, High = 4.
@@ -99,147 +113,125 @@ own assessment of the severity. Then, Opus scored the results
 
 Results:
 
-| Rank    | Model             | Findings  | Weighted coverage | Precision     | Severity[^1]        | Bias  | Unique finds  | False positives | Composite |
-| ------- | ----------------- | --------- | ----------------- | ------------- | ------------------- | ----- | ------------- | --------------- | --------- |
-| 1       | Claude Opus 5.5   | 32        | 53.0 pts (74.1%)  | 93.8% (30/32) | 23/30 (77%) / 30/30 | +0.20 | 16 (28.5 pts) | 2 (C5, C41)     | 49.0      |
-| 2       | Claude Sonnet 5.5 | 21        | 30.0 pts (42.0%)  | 90.5% (19/21) | 5/19 (26%) / 18/19  | +0.74 | 7 (9.5 pts)   | 2 (C20, C33)    | 26.0      |
-| 3       | Claude Haiku 5.5  | 15        | 25.5 pts (35.7%)  | 93.3% (14/15) | 5/14 (36%) / 13/14  | +0.68 | 3 (5.0 pts)   | 1 (C46)         | 23.5      |
-| 4       | GPT-6 Luna        | 3         | 5.0 pts (7.0%)    | 100% (3/3)    | 2/3 / 3/3           | +0.33 | 0             | 0               | 5.0       |
-| 5 (tie) | GPT-6.1 Sol       | 1         | 2.0 pts (2.8%)    | 100% (1/1)    | 1/1 / 1/1           | 0.00  | 0             | 0               | 2.0       |
-| 5 (tie) | GPT-6 Astra       | 1         | 2.0 pts (2.8%)    | 100% (1/1)    | 1/1 / 1/1           | 0.00  | 0             | 0               | 2.0       |
+| Rank | Model              | Effort | Findings | Weighted coverage | Precision | Severity[^1]   | Bias  | Unique | False + | Composite |
+| ---- | ------------------ | ------ | -------- | ----------------- | --------- | -------------- | ----- | ------ | ------- | --------- |
+| 1    | Opus (CC[^2])      | medium | 35       | 57.0 pts (66.3%)  | 97.1%     | 13/34, / 30/34 | +0.65 | 7      | 1       | 55.0      |
+| 2    | Opus               | medium | 32       | 53.0 pts (61.6%)  | 93.8%     | 23/30, / 30/30 | +0.20 | 4      | 2       | 49.0      |
+| 3    | Haiku + Sonnet[^3] | medium | 28       | 41.0 pts (47.7%)  | 89.3%     | 8/25, / 23/25  | +0.72 | 8      | 3       | 35.0      |
+| 4    | Sonnet             | medium | 21       | 30.0 pts (34.9%)  | 90.5%     | 5/19, / 18/19  | +0.74 | 5      | 2       | 26.0      |
+| 5    | Haiku              | medium | 15       | 25.5 pts (29.7%)  | 93.3%     | 5/14, / 13/14  | +0.68 | 2      | 1       | 23.5      |
+| 6    | Astra              | high   | 7        | 13.5 pts (15.7%)  | 100%      | 2/7, 6/7       | -0.36 | 0      | 0       | 13.5      |
+| 7    | Astra              | medium | 5        | 9.0 pts (10.5%)   | 100%      | 2/5, 5/5       | +0.20 | 0      | 0       | 9.0       |
+| 8    | Luna               | medium | 3        | 5.0 pts (5.8%)    | 100%      | 2/3, 3/3       | +0.33 | 0      | 0       | 5.0       |
+| 9    | Astra[^4]          | medium | 2        | 4.0 pts (4.7%)    | 100%      | 1/2, 2/2       | +0.50 | 0      | 0       | 4.0       |
+| 10   | Astra[^5]          | high   | 1        | 2.0 pts (2.3%)    | 100%      | 0/1, 1/1       | +1.00 | 1      | 0       | 2.0       |
+| 10   | Sol                | medium | 1        | 2.0 pts (2.3%)    | 100%      | 1/1, 1/1       | 0.00  | 0      | 0       | 2.0       |
+| 10   | Astra              | medium | 1        | 2.0 pts (2.3%)    | 100%      | 1/1, 1/1       | 0.00  | 0      | 0       | 2.0       |
+| 13   | Astra              | medium | 0        | 0.0 pts (0%)      | n/a       | n/a            | n/a   | 0      | 0       | 0.0       |
 
-[^1]: exact / within one step
+[^1]: count of exact matches, followed by count within one step
+[^2]: via Claude Code, in Docker Sandbox, instead of using GitHub Copilot
+[^3]: combined findings from the Haiku and Sonnet runs
+[^4]: Colleague's prompt; this table does not include two nit findings that Opus failed to classify because of
+    the non-standard wording.
+
+    > Provide a code review of  PR 1420 checked out at commit `01222687f0acc7be5bff159867aae1b956d4208a` focused
+    > on correctness and simplicity. Check for duplicated and dead code. Ensure the code provides the simplest
+    > responsible solution. Check for scope creep. Do not run tests. Save this prompt and your final review as
+    > ./reviews/round-21-astra6.md. Do not post to GitHub.
+
+[^5]: Wrong commit, run directly in Windows, not in a Docker Sandbox
 
 Definitions:
 
 - Precision: share of reported findings whose baseline is above No-action.
 - Bias: mean of (source rating - baseline) over actionable findings. Positive means over-rating.
-- Composite: weighted coverage points minus 2 points per false positive. It is a judgment call, not a validated measure.
+- Composite: weighted coverage points minus 2 points per false positive. It is a judgment call, not a
+  validated measure.
 
 The following table lists the costs in GitHub Copilot's AI credits, from lowest to highest. As of November,
 2026, my Enterprise account charges $0.0026 / AI credit.
 
-| Model             | AI Credits | Input Tokens | Output Tokens | $ Cost   |
-| ----------------- | ---------- | ------------ | ------------- | -------- |
-| Claude Haiku 5.5  | 7.26       | 1.7m         | 51.4k         | 0.018876 |
-| GPT-6 Luna        | 14.63      | 5.9m         | 77.4k         | 0.038038 |
-| Claude Sonnet 5.5 | 173.72     | 3.6m         | 37.3k         | 0.451672 |
-| GPT-6.1 Sol       | 280.92     | 8.4m         | 38.1k         | 0.730392 |
-| Claude Opus 5.5   | 848.05     | 13.7m        | 105.3k        | 2.204930 |
-| GPT-6 Astra       | 1126.19    | 5.4m         | 24.8k         | 2.928094 |
+| Model (round)  | Effort | AI Credits | Input Tokens | Output Tokens |
+| -------------- | ------ | ---------- | ------------ | ------------- |
+| Haiku          | medium | 7.26       | 1.7m         | 51.4k         |
+| Luna           | medium | 14.63      | 5.9m         | 77.4k         |
+| Sonnet         | medium | 173.72     | 3.6m         | 37.3k         |
+| Haiku + Sonnet | medium | 180.98     | 5.3m         | 88.7k         |
+| Sol            | medium | 280.92     | 8.4m         | 38.1k         |
+| Astra          | medium | 409.54     | 1.8m         | 10.7k         |
+| Astra          | medium | 432.84[^6] | 2.1m         | 10.4k         |
+| Astra[^4]      | high   | 471.93     | 2.3m         | 11.4k         |
+| Opus           | medium | 848.05     | 13.7m        | 105.3k        |
+| Astra          | medium | 1,126.19   | 5.4m         | 24.8k         |
+| Astra          | high   | 2,240.67   | 10.8m        | 64.5k         |
+| Astra          | medium | 2,532.66   | 12.6m        | 60.0k         |
+| Opus (CC)      | medium | n/a[^7]    | 22.8m        | 129.6k        |
 
-The following chart compares cost to effectiveness in a scaled quadrant; admittedly, for the size of the
-experiment, a chart was unnecessary.
+[^6]: Includes 10.33 credits of Claude Sonnet 5.5 from context that was not cleared before the review. Poor
+    experimental hygiene on my part.
+[^7]: Claude Code's own `/usage` rates this as an estimated $11.18 job, compared to $6.58 actual cost for the
+    most expensive Copilot run. However, to my knowledge these are not directly comparable.
 
-```mermaid
-quadrantChart
-    title Cost (AI Credits, log scale) vs effectiveness (Composite)
-    x-axis Lower cost --> Higher cost
-    y-axis Lower composite --> Higher composite
-    "Haiku 5.5": [0.03, 0.48]
-    "GPT-6 Luna": [0.16, 0.10]
-    "Sonnet 5.5": [0.63, 0.53]
-    "GPT-6.1 Sol": [0.72, 0.04]
-    "Opus 5.5": [0.93, 0.999]
-    "GPT-6 Astra": [0.98, 0.04]
-```
+The following chart compares cost to effectiveness in a scaled quadrant. Where multiple results are available
+from Astra, only the _best_ is used. The Claude Code run is omitted because of the inability to directly
+compare costs.
+
+![Cost versus effectiveness](/img/2026-11-07-cost-vs-effectiveness.svg)
 
 ## Discussion
 
-Claude Opus 5.5's interpretation of the data:
+First, a clear caveat: these results are not statistically sound, since I lack the credits to perform large
+numbers of repeated experiments. They _are_ suggestive, though.
 
-> - Haiku is the clear value pick: about 48% of Opus's composite for under 1% of its cost.
-> - Opus is the most effective but costs about 5x Sonnet for roughly 1.9x the composite.
-> - Sol and Astra are expensive and contributed one finding each, so they sit at the bottom right.
-> - Composite is a single-run measure, and the review prompts and scope differed across rounds, so treat the
->   cost comparison as indicative only.
+Claude Opus 5.5 was clearly the most effective of the models when tested with my prompts, whether running in
+GitHub Copilot or Claude Code. Claude Sonnet 5.5, as advertised, presented a good balance.
 
-### GPT-6 Models
+Even Claude Haiku was relatively effective, and the combination of Sonnet and Haiku results scored very high
+at a reasonable cost, less than GPT-6.1 Sol. However, the combination of Sonnet and Haiku led to three false
+positive findings.
 
-To me, it was simply shocking that Sol and Astra would perform so poorly; it was also interesting that they
-detected _nothing_ when run with Copilot Fusion, but did detect one finding when run alone. (However, this may
-finding may have come through a commit that was pushed after the initial Fusion testing). And even more
-surprising that Luna _did_ uncover three findings, all of which were deemed legitimate.
+It was surprising to see that Sol and Astra performed so poorly &mdash; and even more surprising that Luna
+performed _better_ than Sol or Astra when run with medium effort.
 
-What does this tell me about these GPT-6 models? That Sol and Astra, in the context of GitHub Copilot, are not
-suitable for code review using my prompts. They may be suitable using someone else's prompts, or when used in
-the context of OpenAI's Codex.
+The GPT-6.x models were sometimes quite costly. The most effective run with GPT-6 Astra was the one using my
+colleague's much simpler prompt; it only cost 471.93 credits and had two medium findings, plus two nits. Other
+runs were an order of magnitude more expensive.
 
-Also of note: every run of Sol or Astra loaded one or more skills unexpectedly, sometimes four or five of
-them. It is entirely possible that these extra skills confused the models.
-
-What about others' prompts? I tried two: [Addy
-Osmani's](https://github.com/addyosmani/agent-skills/blob/main/skills/code-review-and-quality/SKILL.md), and a
-colleague's:
-
-> Provide a code review of  PR 1420 checked out at commit `01222687f0acc7be5bff159867aae1b956d4208a` focused
-> on correctness and simplicity. Check for duplicated and dead code. Ensure the code provides the simplest
-> responsible solution. Check for scope creep. Do not run tests. Save this prompt and your final review as
-> ./reviews/round-21-astra6.md. Do not post to GitHub.
-
-Interestingly, my colleague's prompt with Astra _did_ get four findings, although in the skill list I see that
-it also pulled in Addy Osmani's `/code-review-and-quality` (also, unnecessarily, `/graphify` and
-`/using-agent-skills`). That review cost 409.54 credits - far lower than my own five-part prompt.
-
-Next I tried turning from the default medium effort to high effort. For only 471.93 credits, Astra gave me two
-blocking findings (no severity rating) and two nice-to-fix findings. Improvement.
-
-Finally, I replayed my five-part review with high effort. 2240.67 AIC! Ouch, double the cost as with high
-effort. Outcome: a single medium finding, and did not rediscover the low finding from the earlier Astra-medium
-run with my prompt.
-
-### Claude Models
-
-The Claude models were very effective. My "team-pr-review" prompt was originally developed in a Claude model,
-so perhaps it should not be surprising that it is more effective in these models.
-
-Opus 5.5 was substantially more effective than Sonnet 5.5, which was marginally more effective than Haiku 5.5.
-
-The cost effectiveness of this latest Haiku model is a second surprise. Haiku overweighed some findings, and
-it had a few unique findings. What if we combine the independent Haiku 5.5 and Sonnet 5.5 findings - how do
-they compare to Opus 5.5? Combined gets a composite score of 35.0, which is mid-way between the Sonnet 5.5 and
-Opus 5.5 scores. It does so with a combined cost of 180.98 AI credits, which is 21% of the cost of the Opus
-5.5 review.
-
-Were Haiku's unique findings of real interest? It had two findings rated at Medium; in the meta review,
-one of those was downgraded to Low, but the other stood and was _not_ in Sonnet.
-
-Would Haiku + Sonnet have been effective compared to Opus alone? Opus alone had three additional Medium
-findings. After re-review, two of those were bumped down to Low, and one of them was rated Low-Medium.
-Therefore, with a sample size of one, the Haiku + Sonnet combination was nearly as effective as Opus alone.
-
-### Comparison to Claude Code
-
-What happens when running the same prompt in Claude Code with Opus 5.5? Composite score of 42.5 - lower than
-the Copilot + Opus 5.5 run, but higher than Haiku + Sonnet. Claude Code had eight new findings that are not in
-the baseline, and missed nine; if the new findings were incorporated, the composite scores would be much
-closer, perhaps even reversed.
-
-Claude's `/usage` lists a dollar cost on some unknown (to me) basis, which is not what I actually pay. That
-cost was $11.18, 5x the actual cost of the Copilot + Opus review. Claude Code's run took approx 26 min
-compared to 35 min in GitHub Copilot. Copilot reported 13.7 million input tokens compared to Claude Code's
-22.8 million input tokens (including cache reads). The actual cost is not apples-to-apples because of the way
-that Claude Code subscriptions work, so a cost comparison is not appropriate.
-
-### Other Models
-
-... ran out of credits for November, so comparison of other models will need to wait until December.
+It was an interesting phenomenon to see the AI credit cost be so high for some of the Astra-medium runs. In my
+output logs I noticed that the GPT-6 models tended to pull in unnecessary skills, which the Claude models did
+not do. To my surprise, there is no correlation between extra skills and AI credits in these runs: some of the
+cheaper runs had several extra skills, and some of the more expensive had few extra invocations. However, I
+now wonder if Sol and Astra were getting "confused" by some of the extra skills, leading to lower quality
+results.
 
 ## Conclusion
 
-For the past year, most of my work in GitHub Copilot has been for code reviews. To my recollection, GPT 5.6
-models regularly returned review results, unlike the GPT 6 higher models in the above results.
+Given that my current role in management does not typically require me to run multiple agents at the same
+time, and given Claude Code's rolling usage window, continuing to use Claude Code with Opus 5.5 will be my
+most effective strategy for most code reviews.
+
+In circumstances where I find my available usage window running low in Claude Code, it would be effective to
+run Opus 5.5 in GitHub Copilot. And if I am not the only reviewer &mdash; I sometimes leave the formal review
+to someone else closer to the daily work &mash, a combination of Haiku + Sonnet in GitHub Copilot would also
+be appropriate, if the other reviewer has sound review practices.
+
+What does this tell me about these GPT-6 models? In the context of GitHub Copilot, they are not
+suitable for code review using my prompts. They may be suitable using someone else's prompts, or when used in
+the context of OpenAI's Codex.
 
 Due to a limited budget, this review has very few data points. It is not a scientifically valid comparison
 with statistical proof that one technique is better than the other.
 
-Claude Opus 5.5 in GitHub Copilot is highly effective. At this cost, I can run about 17 reviews per month,
-which is more than the norm for me[^2]. If I am the _only_ reviewer, Copilot + Opus 5.5 is probably a good
-choice. Copilot + Sonnet and Copilot + Haiku will also be effective, at a lower cost, which may mean it is a
-better choice on the rare occasions when I am performing a secondary review, rather than the primary review.
-
-[^2]: since moving into management a few years ago, I am not frequently part of a ticket's review cycle.
-
 Although perhaps unfair, finding an effective prompting strategy for Sol or Astra would be costly. The
 experiments analyzed above do not give me any confidence that such an investigation would lead to anything
 other than burned AI credits.
+
+## Future Questions
+
+We could also analyze other models available in GitHub Copilot, including:
+
+- The online Code Review agent
+- Mai Code 2
+- Gemini 4 Neon
+- Gemini 4 Hydrogen
