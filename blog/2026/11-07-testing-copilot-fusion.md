@@ -1,5 +1,5 @@
 ---
-title: Comparison Testing of Current Models for Code Review in GitHub Copilot
+title: Comparison Testing of Claude and GPT Models for Code Review in GitHub Copilot
 tags:
 - programming
 - technology
@@ -20,6 +20,8 @@ reviewing the code. Further testing revealed this to be a GPT-6 problem, not a C
 so much so that I will not use GPT-6 models again for code review. My built-for-Claude prompt was expensive
 and ineffective with OpenAI's offerings, and the same was true with a colleague's standard review prompt and a
 simpler "review this PR" prompt.
+
+![Cost versus effectiveness](/img/2026-11-07-cost-vs-effectiveness.svg)
 
 :::
 
@@ -61,7 +63,7 @@ Run the following prompt across a matrix of model choices:
 
 > /team-pr-review — PR 1420 checked out at commit `01222687f0acc7be5bff159867aae1b956d4208a`. The PR
 > description describes the task; no need to read Jira or a GitHub Issue. Save this prompt and your final
-> review as ./round-{n}-{model}.md. Do not post to GitHub.
+> review as ./round-\{n}-\{model}.md. Do not post to GitHub.
 
 In the initial runs, all models were left with the default "medium" effort. Models:
 
@@ -113,21 +115,21 @@ findings and provide its own assessment of the severity. Then, Opus scored the r
 
 Results:
 
-| Rank | Model              | Effort | Findings | Weighted coverage | Precision | Severity[^1]   | Bias  | Unique | False + | Composite |
-| ---- | ------------------ | ------ | -------- | ----------------- | --------- | -------------- | ----- | ------ | ------- | --------- |
-| 1    | Opus (CC[^2])      | medium | 35       | 57.0 pts (66.3%)  | 97.1%     | 13/34, / 30/34 | +0.65 | 7      | 1       | 55.0      |
-| 2    | Opus               | medium | 32       | 53.0 pts (61.6%)  | 93.8%     | 23/30, / 30/30 | +0.20 | 4      | 2       | 49.0      |
-| 3    | Haiku + Sonnet[^3] | medium | 28       | 41.0 pts (47.7%)  | 89.3%     | 8/25, / 23/25  | +0.72 | 8      | 3       | 35.0      |
-| 4    | Sonnet             | medium | 21       | 30.0 pts (34.9%)  | 90.5%     | 5/19, / 18/19  | +0.74 | 5      | 2       | 26.0      |
-| 5    | Haiku              | medium | 15       | 25.5 pts (29.7%)  | 93.3%     | 5/14, / 13/14  | +0.68 | 2      | 1       | 23.5      |
-| 6    | Astra              | high   | 7        | 13.5 pts (15.7%)  | 100%      | 2/7, 6/7       | -0.36 | 0      | 0       | 13.5      |
-| 7    | Astra              | medium | 5        | 9.0 pts (10.5%)   | 100%      | 2/5, 5/5       | +0.20 | 0      | 0       | 9.0       |
-| 8    | Luna               | medium | 3        | 5.0 pts (5.8%)    | 100%      | 2/3, 3/3       | +0.33 | 0      | 0       | 5.0       |
-| 9    | Astra[^4]          | medium | 2        | 4.0 pts (4.7%)    | 100%      | 1/2, 2/2       | +0.50 | 0      | 0       | 4.0       |
-| 10   | Astra[^5]          | high   | 1        | 2.0 pts (2.3%)    | 100%      | 0/1, 1/1       | +1.00 | 1      | 0       | 2.0       |
-| 10   | Sol                | medium | 1        | 2.0 pts (2.3%)    | 100%      | 1/1, 1/1       | 0.00  | 0      | 0       | 2.0       |
-| 10   | Astra              | medium | 1        | 2.0 pts (2.3%)    | 100%      | 1/1, 1/1       | 0.00  | 0      | 0       | 2.0       |
-| 13   | Astra              | medium | 0        | 0.0 pts (0%)      | n/a       | n/a            | n/a   | 0      | 0       | 0.0       |
+| Rank | Model              | Effort | Findings | Precision | Severity[^1]   | Bias  | Unique | False + | Composite |
+| ---- | ------------------ | ------ | -------- | --------- | -------------- | ----- | ------ | ------- | --------- |
+| 1    | Opus (CC[^2])      | medium | 35       | 97.1%     | 13/34, / 30/34 | +0.65 | 7      | 1       | 55.0      |
+| 2    | Opus               | medium | 32       | 93.8%     | 23/30, / 30/30 | +0.20 | 4      | 2       | 49.0      |
+| 3    | Haiku + Sonnet[^3] | medium | 28       | 89.3%     | 8/25, / 23/25  | +0.72 | 8      | 3       | 35.0      |
+| 4    | Sonnet             | medium | 21       | 90.5%     | 5/19, / 18/19  | +0.74 | 5      | 2       | 26.0      |
+| 5    | Haiku              | medium | 15       | 93.3%     | 5/14, / 13/14  | +0.68 | 2      | 1       | 23.5      |
+| 6    | Astra              | high   | 7        | 100%      | 2/7, 6/7       | -0.36 | 0      | 0       | 13.5      |
+| 7    | Astra              | medium | 5        | 100%      | 2/5, 5/5       | +0.20 | 0      | 0       | 9.0       |
+| 8    | Luna               | medium | 3        | 100%      | 2/3, 3/3       | +0.33 | 0      | 0       | 5.0       |
+| 9    | Astra[^4]          | medium | 2        | 100%      | 1/2, 2/2       | +0.50 | 0      | 0       | 4.0       |
+| 10   | Astra[^5]          | high   | 1        | 100%      | 0/1, 1/1       | +1.00 | 1      | 0       | 2.0       |
+| 10   | Sol                | medium | 1        | 100%      | 1/1, 1/1       | 0.00  | 0      | 0       | 2.0       |
+| 10   | Astra              | medium | 1        | 100%      | 1/1, 1/1       | 0.00  | 0      | 0       | 2.0       |
+| 13   | Astra              | medium | 0        | n/a       | n/a            | n/a   | 0      | 0       | 0.0       |
 
 [^1]: count of exact matches, followed by count within one step
 [^2]: via Claude Code, in Docker Sandbox, instead of using GitHub Copilot
@@ -173,9 +175,9 @@ The following table lists the costs in GitHub Copilot's AI credits, from lowest 
 [^7]: Claude Code's own `/usage` rates this as an estimated $11.18 job, compared to $6.58 actual cost for the
     most expensive Copilot run. However, to my knowledge these are not directly comparable.
 
-The following chart compares cost to effectiveness in a scaled quadrant. Where multiple results are available
-from Astra, only the _best_ is used. The Claude Code run is omitted because of the inability to directly
-compare costs.
+The quadrant chart (also available in the preface) compares cost to effectiveness in a scaled quadrant. Where
+multiple results are available from Astra, only the _best_ is used. The Claude Code run is omitted because of
+the inability to directly compare costs.
 
 ![Cost versus effectiveness](/img/2026-11-07-cost-vs-effectiveness.svg)
 
@@ -184,8 +186,11 @@ compare costs.
 First, a clear caveat: these results are not statistically sound, since I lack the credits to perform large
 numbers of repeated experiments. They _are_ suggestive, though.
 
-Claude Opus 5.5 was clearly the most effective of the models when tested with my prompts, whether running in
-GitHub Copilot or Claude Code. Claude Sonnet 5.5, as advertised, presented a good balance.
+Claude Opus 5.5 was clearly the most effective of the models when tested with my review skill, whether running
+in GitHub Copilot or Claude Code. Claude Sonnet 5.5, as advertised, presented a good balance. Opus in GitHub
+Copilot had the lowest bias of any of the _useful_ results, meaning that it rarely overstated or understated
+the severity. However, this in itself might be a bias: Opus was used to combine the results and re-grade the
+severities, and it may have favored its own previous run.
 
 Even Claude Haiku was relatively effective, and the combination of Sonnet and Haiku results scored very high
 at a reasonable cost, less than GPT-6.1 Sol. However, the combination of Sonnet and Haiku led to three false
@@ -213,7 +218,7 @@ most effective strategy for most code reviews.
 
 In circumstances where I find my available usage window running low in Claude Code, it would be effective to
 run Opus 5.5 in GitHub Copilot. And if I am not the only reviewer &mdash; I sometimes leave the formal review
-to someone else closer to the daily work &mash, a combination of Haiku + Sonnet in GitHub Copilot would also
+to someone else closer to the daily work &mdash; a combination of Haiku + Sonnet in GitHub Copilot would also
 be appropriate, if the other reviewer has sound review practices.
 
 What does this tell me about these GPT-6 models? In the context of GitHub Copilot, they are not
