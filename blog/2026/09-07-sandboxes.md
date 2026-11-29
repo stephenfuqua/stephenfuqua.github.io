@@ -20,6 +20,12 @@ In YOLO mode, the coding harnesses in summer 2026 seem to be very good at preven
 
 Then again, they might just be very good at hiding their tracks... see recent news about agents "escaping" to crack into other companies.
 
+:::tip
+
+Modified 2026-11-26, changing the Powershell + .NET SDK example to use a custom mixin instead of a custom template.
+
+:::
+
 <!-- truncate -->
 
 ## Probing the limits of permissions and worktrees
@@ -118,7 +124,7 @@ At last, I feel that I'm practicing safe permission bypass. That is, assuming th
    Example command, running in clone mode with a custom template:
 
    ```shell
-   sbx run claude --clone --template stephenfuqua/sbx-claude-pwsh-dotnet
+   sbx run claude --clone --kit stephenfuqua/pwsh-dotnet-mixin
    ```
 
 - Plan to have a separate sandbox instance for every repository. While it is possible to mount multiple repositories into a sandbox, the session will always default to the first mounted directory; switching to another is tedious. Even after switching directories, you risk the agent reading files from the original repository by mistake.
@@ -135,6 +141,12 @@ Separate sandbox containers for each harness, spanning dozens of repositories, c
   sbx cp C:\Users\<username>\.claude\settings.json claude-pilot:/home/agent/.claude
   sbx cp C:\Users\<username>\.claude\statusline-command.sh claude-pilot:/home/agent/.claude
   ```
+
+:::tip
+
+I should be able to create a new mixin with the settings, and use two mixins at runtime.
+
+:::
 
 ## Postscript: Future Direction
 
@@ -153,6 +165,10 @@ As of June, 2026, Copilot does have its own [sandbox mode](https://docs.github.c
 ## Postscript 2026-10-16: Resolving the Copilot Error
 
 I posted the copilot problem as [issue 368](https://github.com/docker/sbx-kits-contrib/issues/368) in the source repository. Then with a little help from Claude I found the fix. See the issue and its pull requests for more information. Copilot is now working in the sandbox on my machine.
+
+## Postscript 2026-11-29: Conversion to Mixin
+
+The Docker Sandbox team was in the midst of re-architecting the solution in September, when they introduced the concept of a [Tool Mixin](https://docs.docker.com/ai/sandboxes/customize/author/tool-mixins/). This mixin simplifies the approach to adding tools. In the latest revision [to my repository](https://docs.docker.com/ai/sandboxes/customize/author/tool-mixins/), I now have a single Dockerfile with all the required tools and _without_ needing to build a layer on top of Claude Code or Copilot. Sandboxes mixes my tools in with its hardened base images. This is a real win for reusability. Furthermore, it clarifies the distribution licensing: now my published [Docker image](https://hub.docker.com/r/stephenfuqua/pwsh-dotnet-mixin) does not ambiguously redistribute the AI harness. It only redistributes clearly-licensed open source products (.NET SDK, PowerShell).
 
 ---
 
